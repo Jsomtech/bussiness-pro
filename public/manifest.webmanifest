@@ -1,0 +1,26 @@
+{
+  "name": "Ganacsi Pro — Business Management Platform",
+  "short_name": "Ganacsi Pro",
+  "description": "Ganacsi Wanaagsan, Mustaqbal Wanaagsan! Cloud Business Management SaaS by J-Som Tech.",
+  "start_url": "/app/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#002244",
+  "theme_color": "#002244",
+  "lang": "so",
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
