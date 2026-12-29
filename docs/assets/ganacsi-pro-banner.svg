@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Ganacsi Pro by J-Som Tech — Business Management SaaS Platform">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#002244" />
+      <stop offset="100%" stop-color="#1A2853" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="20" fill="url(#bg)" />
+  <rect x="0" y="348" width="1200" height="12" fill="#97F827" />
+
+  <!-- Subtle architectural grid accents -->
+  <circle cx="1070" cy="70" r="140" fill="#1769FF" fill-opacity="0.12" />
+  <circle cx="1140" cy="270" r="95" fill="#97F827" fill-opacity="0.08" />
+
+  <!-- Wordmark badge -->
+  <rect x="64" y="48" width="52" height="52" rx="12" fill="#97F827" />
+  <text x="90" y="82" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="800" font-size="22" fill="#002244">GP</text>
+
+  <text x="134" y="72" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="800" font-size="26" fill="#FFFFFF" letter-spacing="0.5">
+    GANACSI <tspan fill="#97F827">PRO</tspan>
+  </text>
+  <text x="134" y="94" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="600" font-size="12" fill="#CBD5E1" letter-spacing="2.2">
+    BY J-SOM TECH • MULTI-TENANT CLOUD SAAS
+  </text>
+
+  <!-- Main Somali Hero Headline -->
+  <text x="64" y="168" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="800" font-size="40" fill="#FFFFFF">
+    Ganacsigaaga Maamul. Kobci Mustaqbalkaaga.
+  </text>
+  <text x="64" y="210" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="500" font-size="19" fill="#CBD5E1">
+    Maaree Ganacsigaaga si Casri ah, Fudud oo Ammaan ah.
+  </text>
+
+  <!-- Capability pills -->
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="700" font-size="13">
+    <rect x="64" y="250" width="166" height="38" rx="19" fill="#1769FF" />
+    <text x="147" y="274" text-anchor="middle" fill="#FFFFFF">POS &amp; PDF Receipts</text>
+
+    <rect x="244" y="250" width="168" height="38" rx="19" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2" />
+    <text x="328" y="274" text-anchor="middle" fill="#FFFFFF">Stock Ledger &amp; Transfers</text>
+
+    <rect x="426" y="250" width="194" height="38" rx="19" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2" />
+    <text x="523" y="274" text-anchor="middle" fill="#FFFFFF">EVC Plus • Zaad • Sahal</text>
+
+    <rect x="634" y="250" width="186" height="38" rx="19" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2" />
+    <text x="727" y="274" text-anchor="middle" fill="#FFFFFF">15 Financial Reports</text>
+
+    <rect x="834" y="250" width="168" height="38" rx="19" fill="#97F827" />
+    <text x="918" y="274" text-anchor="middle" fill="#002244">Somali &amp; English</text>
+  </g>
+
+  <text x="64" y="324" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="600" font-size="13" fill="#94A3B8">
+    Ganacsi Wanaagsan, Mustaqbal Wanaagsan!  •  Baidoa • Mogadishu • Somalia &amp; East Africa
+  </text>
+</svg>

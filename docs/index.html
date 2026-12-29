@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ganacsi Pro — Business Management Platform | J-Som Tech</title>
+  <meta name="description" content="Ganacsi Wanaagsan, Mustaqbal Wanaagsan! Cloud POS, Inventory, Customer Debts, Mobile Money Records, Multi-Branch & Financial Reporting by J-Som Tech." />
+  <style>
+    :root {
+      --navy: #002244;
+      --navy-2: #1A2853;
+      --green: #97F827;
+      --blue: #1769FF;
+      --bg: #F5F8FC;
+      --white: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--navy); color: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; letter-spacing: -0.5px;
+    }
+    .brand-title { font-weight: 800; font-size: 16px; color: var(--navy); line-height: 1.1; }
+    .brand-title span { color: var(--blue); }
+    .brand-sub { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px; color: #64748B; }
+    .nav-links { display: flex; gap: 24px; font-size: 14px; font-weight: 600; color: #334155; }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 9px; font-size: 13px; font-weight: 700;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--blue); color: var(--white); }
+    .btn-primary:hover { background: #1256D6; }
+    .btn-accent { background: var(--green); color: var(--navy); padding: 13px 24px; font-size: 14px; }
+    .btn-accent:hover { filter: brightness(0.95); }
+    .btn-outline-light { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.25); color: var(--white); padding: 13px 22px; font-size: 14px; }
+    .btn-outline-light:hover { background: rgba(255,255,255,0.16); }
+    .btn-lang { background: var(--white); border: 1px solid var(--border); color: var(--navy); padding: 7px 12px; font-size: 12px; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: var(--white);
+      padding: 72px 0 80px;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 44px; align-items: center; }
+    .pill {
+      display: inline-block; background: var(--green); color: var(--navy);
+      font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .hero h1 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+    .hero p.lead { margin-top: 18px; font-size: 17px; color: #CBD5E1; max-width: 600px; }
+    .hero-ctas { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-trust { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 20px; font-size: 12px; color: #CBD5E1; }
+    .hero-trust span::before { content: "✓ "; color: var(--green); font-weight: 800; }
+
+    .preview-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px; padding: 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+    .preview-top {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 12px; margin-bottom: 16px;
+      font-size: 12px; font-weight: 700;
+    }
+    .preview-tag { background: rgba(255,255,255,0.12); padding: 3px 8px; border-radius: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #CBD5E1; }
+    .preview-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .preview-box { background: rgba(0, 34, 68, 0.72); border-radius: 12px; padding: 14px; }
+    .preview-box small { color: #94A3B8; font-size: 11px; display: block; }
+    .preview-box strong { font-size: 18px; color: var(--green); display: block; margin-top: 4px; }
+    .preview-bar { margin-top: 14px; background: rgba(0,34,68,0.6); border-radius: 12px; padding: 14px; font-size: 12px; }
+    .progress-track { height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 78%; background: var(--blue); border-radius: 999px; }
+
+    /* Sections */
+    section { padding: 68px 0; }
+    .section-head { text-align: center; max-width: 680px; margin: 0 auto 42px; }
+    .section-head h2 { font-size: clamp(24px, 3vw, 34px); color: var(--navy); font-weight: 800; letter-spacing: -0.02em; }
+    .section-head p { margin-top: 10px; font-size: 15px; color: var(--muted); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px;
+      box-shadow: 0 2px 6px rgba(0, 34, 68, 0.04);
+    }
+    .card h3 { font-size: 17px; color: var(--navy); font-weight: 800; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); }
+    .icon-box {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: #EFF6FF; color: var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; margin-bottom: 14px;
+    }
+
+    .white-band { background: var(--white); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .chip {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--navy); font-weight: 700; font-size: 13px;
+      padding: 10px 16px; border-radius: 10px;
+    }
+
+    /* Pricing */
+    .plan-card { display: flex; flex-direction: column; justify-content: space-between; }
+    .plan-card.popular { border: 2px solid var(--blue); box-shadow: 0 10px 26px rgba(23,105,255,0.12); }
+    .price { font-size: 32px; font-weight: 800; color: var(--navy); margin: 12px 0 4px; }
+    .price span { font-size: 13px; color: #64748B; font-weight: 500; }
+    .plan-list { list-style: none; margin: 16px 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #334155; }
+    .plan-list li::before { content: "✓ "; color: var(--blue); font-weight: 800; }
+
+    .placeholder-box {
+      border: 1px dashed #CBD5E1; background: var(--white);
+      border-radius: 16px; padding: 32px; text-align: center;
+    }
+
+    footer { background: var(--navy); color: #CBD5E1; padding: 48px 0 32px; font-size: 13px; }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 28px; margin-bottom: 20px; }
+    .slogan { color: var(--green); font-weight: 700; margin-top: 6px; }
+
+    @media (max-width: 920px) {
+      .hero-grid, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <div class="brand-badge">GP</div>
+        <div>
+          <div class="brand-title">GANACSI <span>PRO</span></div>
+          <div class="brand-sub">by J-Som Tech</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features" data-so="Astaamaha" data-en="Features">Astaamaha</a>
+        <a href="#sectors" data-so="Ganacsiyada" data-en="Solutions">Ganacsiyada</a>
+        <a href="#pricing" data-so="Qiimaha" data-en="Pricing">Qiimaha</a>
+        <a href="#faq" data-so="Su'aalaha" data-en="FAQ">Su'aalaha</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="langToggle" class="btn btn-lang" type="button">EN</button>
+        <a href="https://github.com/Jsomtech/bussiness-pro" class="btn btn-primary" data-so="Eeg GitHub" data-en="View on GitHub">Eeg GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill">J-Som Tech • Ganacsi Pro SaaS</span>
+          <h1>Ganacsigaaga Maamul. Kobci Mustaqbalkaaga.</h1>
+          <p class="lead" data-so="Nidaam casri ah oo isku-dhafan oo ay dhistay J-Som Tech, kaasoo loogu talagalay dukaamada, suuqyada waaweyn, farmashiyeyaasha, jumladleyda, iyo shirkadaha laamaha badan ee Soomaaliya." data-en="The complete multi-tenant cloud business operating system built by J-Som Tech for Somali retail shops, supermarkets, pharmacies, wholesalers, and multi-branch enterprises.">
+            Nidaam casri ah oo isku-dhafan oo ay dhistay J-Som Tech, kaasoo loogu talagalay dukaamada, suuqyada waaweyn, farmashiyeyaasha, jumladleyda, iyo shirkadaha laamaha badan ee Soomaaliya.
+          </p>
+          <div class="hero-ctas">
+            <a href="https://github.com/Jsomtech/bussiness-pro#-quick-start-local-no-db-sandbox-or-supabase" class="btn btn-accent" data-so="Bilow Tijaabo Bilaash ah →" data-en="Start Free Trial →">Bilow Tijaabo Bilaash ah →</a>
+            <a href="#features" class="btn btn-outline-light" data-so="Eeg Astaamaha" data-en="Explore Features">Eeg Astaamaha</a>
+          </div>
+          <div class="hero-trust">
+            <span data-so="Xog u gaar ah ganacsi kasta (PostgreSQL RLS)" data-en="Isolated Multi-Tenant Security (PostgreSQL RLS)">Xog u gaar ah ganacsi kasta (PostgreSQL RLS)</span>
+            <span data-so="Af-Soomaali &amp; English" data-en="Bilingual Somali &amp; English">Af-Soomaali &amp; English</span>
+            <span data-so="Ku shaqeeya Mobile &amp; Desktop (PWA)" data-en="Installable Mobile &amp; Desktop PWA">Ku shaqeeya Mobile &amp; Desktop (PWA)</span>
+          </div>
+        </div>
+
+        <div class="preview-card">
+          <div class="preview-top">
+            <span data-so="Muuqaalka Xogta Ganacsiga" data-en="Workspace Architecture Preview">Muuqaalka Xogta Ganacsiga</span>
+            <span class="preview-tag">Illustrative UI</span>
+          </div>
+          <div class="preview-kpis">
+            <div class="preview-box">
+              <small data-so="Iibka &amp; POS" data-en="POS &amp; Invoicing">Iibka &amp; POS</small>
+              <strong>Live Ledger</strong>
+              <small>Cash • EVC Plus • Zaad • Sahal</small>
+            </div>
+            <div class="preview-box">
+              <small data-so="Kaydka Alaabta" data-en="Inventory Ledger">Kaydka Alaabta</small>
+              <strong style="color:#FFFFFF">41 RLS Tables</strong>
+              <small data-so="Laan kasta goonideeda" data-en="Per-branch stock tracking">Laan kasta goonideeda</small>
+            </div>
+          </div>
+          <div class="preview-bar">
+            <div style="display:flex; justify-content:space-between;">
+              <span data-so="Deymaha Macaamiisha &amp; 15 Warbixin (CSV / PDF)" data-en="Receivables &amp; 15 Financial Reports (CSV / PDF)">Deymaha Macaamiisha &amp; 15 Warbixin (CSV / PDF)</span>
+              <span style="color:var(--green); font-weight:700;">Production Ready</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-so="Hal Nidaam oo Aad Ku Maamusho Ganacsigaaga Oo Dhan" data-en="One Integrated Platform for Your Entire Business">Hal Nidaam oo Aad Ku Maamusho Ganacsigaaga Oo Dhan</h2>
+          <p data-so="Ka gudub buugaagta kala firirsan iyo xisaabaadka khaldama. Ganacsi Pro waxay isku xirtaa iibka, kaydka, deymaha, kharashaadka, iyo laamaha." data-en="Connect daily POS transactions with stock movements, receivables, supplier payables, expenses, and executive reporting.">
+            Ka gudub buugaagta kala firirsan iyo xisaabaadka khaldama. Ganacsi Pro waxay isku xirtaa iibka, kaydka, deymaha, kharashaadka, iyo laamaha.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="icon-box">01</div>
+            <h3 data-so="Iibka &amp; POS Casri ah" data-en="Point of Sale &amp; PDF Receipts">Iibka &amp; POS Casri ah</h3>
+            <p data-so="Iskaani barcode, xisaabi qiimo-dhimista, qabo lacag caddaan, qayb-bixin ama deyn, soona saar rasiid daabacaad &amp; PDF ah." data-en="Barcode scanning, cart discounts, cash/partial/credit checkout, sequential invoicing, printable PDF receipts, and audited returns.">
+              Iskaani barcode, xisaabi qiimo-dhimista, qabo lacag caddaan, qayb-bixin ama deyn, soona saar rasiid daabacaad &amp; PDF ah.
+            </p>
+          </div>
+          <div class="card">
+            <div class="icon-box">02</div>
+            <h3 data-so="Diiwaanka Kaydka Alaabta" data-en="Immutable Stock Movement Ledger">Diiwaanka Kaydka Alaabta</h3>
+            <p data-so="Raadraac alaab kasta oo soo gasha, baxda, la tiriyo, ama loo wareejiyo laan kale iyadoo leh digniinta alaab-yaraanta." data-en="Track every goods receipt, POS deduction, physical stock count, inter-branch transfer, and low-stock alert with zero silent edits.">
+              Raadraac alaab kasta oo soo gasha, baxda, la tiriyo, ama loo wareejiyo laan kale iyadoo leh digniinta alaab-yaraanta.
+            </p>
+          </div>
+          <div class="card">
+            <div class="icon-box">03</div>
+            <h3 data-so="Macaamiisha &amp; Deymaha" data-en="Customers &amp; Credit Statements">Macaamiisha &amp; Deymaha</h3>
+            <p data-so="La soco cidda deynta lagu leeyahay, taariikhda bixinta, iyo bayaanka rasmiga ah ee macmiil kasta." data-en="Track credit sales, partial collections, overdue balances, and generate printable customer receivable statements.">
+              La soco cidda deynta lagu leeyahay, taariikhda bixinta, iyo bayaanka rasmiga ah ee macmiil kasta.
+            </p>
+          </div>
+          <div class="card">
+            <div class="icon-box">04</div>
+            <h3 data-so="EVC Plus, Zaad &amp; Sahal" data-en="Mobile Money Reconciliation">EVC Plus, Zaad &amp; Sahal</h3>
+            <p data-so="Ku diiwaangeli tixraaca lacagaha moobilka, caddaanka, iyo bangiga oo si fudud isugu waafaji xisaabta." data-en="Capture transaction references for Cash, EVC Plus, Zaad, Sahal, and Bank transfers and reconcile against merchant statements.">
+              Ku diiwaangeli tixraaca lacagaha moobilka, caddaanka, iyo bangiga oo si fudud isugu waafaji xisaabta.
+            </p>
+          </div>
+          <div class="card">
+            <div class="icon-box">05</div>
+            <h3 data-so="Kharashaadka &amp; Alaab-qeybiyeyaasha" data-en="Expenses, Approvals &amp; Purchases">Kharashaadka &amp; Alaab-qeybiyeyaasha</h3>
+            <p data-so="Kala saar iibsiga alaabta (Purchase Orders) iyo kharashaadka shaqada (kiro, koronto, mushahar) si faa'iidadaadu u caddaato." data-en="Separate capitalized purchase orders from approved operating expenses with private receipt attachments.">
+              Kala saar iibsiga alaabta (Purchase Orders) iyo kharashaadka shaqada (kiro, koronto, mushahar) si faa'iidadaadu u caddaato.
+            </p>
+          </div>
+          <div class="card">
+            <div class="icon-box">06</div>
+            <h3 data-so="15 Warbixin &amp; Laamo Badan" data-en="15 Financial Reports &amp; Multi-Branch">15 Warbixin &amp; Laamo Badan</h3>
+            <p data-so="Maamul laamo badan oo leh awoodo shaqaale (RBAC), qiyaasta faa'iidada, iyo dhoofinta CSV/PDF." data-en="Compare branches, enforce role permissions, review Gross/Net Profit estimates, and export reports to CSV and PDF.">
+              Maamul laamo badan oo leh awoodo shaqaale (RBAC), qiyaasta faa'iidada, iyo dhoofinta CSV/PDF.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Target Sectors -->
+    <section id="sectors" class="white-band">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-so="Loogu Talagalay Ganacsiyada Soomaaliya &amp; Afrika" data-en="Built for Somali &amp; Growing African SMEs">Loogu Talagalay Ganacsiyada Soomaaliya &amp; Afrika</h2>
+          <p data-so="Baydhabo • Muqdisho • Dhammaan Gobollada Soomaaliya" data-en="Baidoa • Mogadishu • Across Somalia &amp; East Africa">Baydhabo • Muqdisho • Dhammaan Gobollada Soomaaliya</p>
+        </div>
+        <div class="chips">
+          <span class="chip">Supermarkets &amp; Mini-Markets</span>
+          <span class="chip">Retail Shops / Dukaamada</span>
+          <span class="chip">Pharmacies / Farmashiyeyaasha</span>
+          <span class="chip">Electronics &amp; Mobile Shops</span>
+          <span class="chip">Clothing &amp; Apparel</span>
+          <span class="chip">Wholesalers / Jumladleyda</span>
+          <span class="chip">Hardware Stores</span>
+          <span class="chip">Restaurants &amp; Cafes</span>
+          <span class="chip">Service SMEs</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-so="Xirmooyin Cad oo La Awoodi Karo" data-en="Configurable SaaS Subscription Plans">Xirmooyin Cad oo La Awoodi Karo</h2>
+          <p data-so="Ku bilow 14 maalmood oo tijaabo bilaash ah. Xogta ganacsigaaga weligeed lama tirtiro." data-en="Every plan includes a 14-day free trial. Tenant records are never deleted when a subscription expires.">
+            Ku bilow 14 maalmood oo tijaabo bilaash ah. Xogta ganacsigaaga weligeed lama tirtiro.
+          </p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card plan-card">
+            <div>
+              <h3>Starter</h3>
+              <div class="price">$15 <span>/ mo</span></div>
+              <ul class="plan-list">
+                <li>1 Branch &amp; 2 Staff Users</li>
+                <li>POS &amp; Printable Receipts</li>
+                <li>Products &amp; Customer Debts</li>
+                <li>Basic Sales Reports</li>
+              </ul>
+            </div>
+            <a href="https://github.com/Jsomtech/bussiness-pro" class="btn btn-primary">Start Trial</a>
+          </div>
+
+          <div class="card plan-card popular">
+            <div>
+              <h3>Growth</h3>
+              <div class="price">$29 <span>/ mo</span></div>
+              <ul class="plan-list">
+                <li>1 Branch &amp; 6 Staff Users</li>
+                <li>Full Inventory Ledger</li>
+                <li>Suppliers &amp; Purchase Orders</li>
+                <li>Expenses &amp; Payment Reconciliation</li>
+              </ul>
+            </div>
+            <a href="https://github.com/Jsomtech/bussiness-pro" class="btn btn-primary">Start Trial</a>
+          </div>
+
+          <div class="card plan-card">
+            <div>
+              <h3>Business</h3>
+              <div class="price">$59 <span>/ mo</span></div>
+              <ul class="plan-list">
+                <li>Up to 5 Branches &amp; 20 Users</li>
+                <li>Inter-Branch Stock Transfers</li>
+                <li>All 15 Reports &amp; CSV/PDF Exports</li>
+                <li>Granular RBAC Permissions</li>
+              </ul>
+            </div>
+            <a href="https://github.com/Jsomtech/bussiness-pro" class="btn btn-primary">Start Trial</a>
+          </div>
+
+          <div class="card plan-card">
+            <div>
+              <h3>Enterprise</h3>
+              <div class="price">$129 <span>/ mo</span></div>
+              <ul class="plan-list">
+                <li>Custom Branch &amp; User Limits</li>
+                <li>Executive Consolidated Analytics</li>
+                <li>Dedicated Onboarding</li>
+                <li>Priority J-Som Tech Support</li>
+              </ul>
+            </div>
+            <a href="https://github.com/Jsomtech/bussiness-pro" class="btn btn-primary">Contact Sales</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pilot Testimonials Placeholder (Per PRD Integrity Standards) -->
+    <section id="faq" class="white-band">
+      <div class="container">
+        <div class="placeholder-box">
+          <span class="pill" style="background:#EFF6FF; color:var(--blue);" data-so="Hufnaanta J-Som Tech" data-en="Verified Pilot Testimonials Slot">Hufnaanta J-Som Tech</span>
+          <h3 style="color:var(--navy); margin-bottom:8px;" data-so="Aragtida Ganacsatada Tijaabada (Baydhabo &amp; Muqdisho)" data-en="Customer Stories from Verified Pilot Businesses">Aragtida Ganacsatada Tijaabada (Baydhabo &amp; Muqdisho)</h3>
+          <p style="max-width:680px; margin:0 auto; font-size:14px; color:var(--muted);" data-so="Si waafaqsan hufnaanta J-Som Tech, halkan waxaa lagu soo bandhigi doonaa oo keliya marag-furka rasmiga ah ee ganacsiyada dhabta ah marka wejiga tijaabada la dhammaystiro." data-en="In accordance with J-Som Tech integrity standards, no fabricated customer testimonials or synthetic statistics are published. Verified pilot stories will appear here upon pilot completion.">
+            Si waafaqsan hufnaanta J-Som Tech, halkan waxaa lagu soo bandhigi doonaa oo keliya marag-furka rasmiga ah ee ganacsiyada dhabta ah marka wejiga tijaabada la dhammaystiro.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <strong style="color:#FFFFFF; font-size:17px;">GANACSI <span style="color:var(--green);">PRO</span></strong>
+          <div class="slogan">Ganacsi Wanaagsan, Mustaqbal Wanaagsan!</div>
+          <p style="margin-top:6px; color:#94A3B8;">Maaree Ganacsigaaga si Casri ah, Fudud oo Ammaan ah.</p>
+        </div>
+        <div>
+          <strong style="color:#FFFFFF;">J-Som Tech</strong>
+          <p style="margin-top:6px;">Baidoa &amp; Mogadishu, Somalia</p>
+          <p><a href="https://github.com/Jsomtech/bussiness-pro" style="color:var(--green);">github.com/Jsomtech/bussiness-pro</a></p>
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; font-size:12px; color:#94A3B8;">
+        <span>© 2026 J-Som Tech. All rights reserved.</span>
+        <span>Multi-Tenant Cloud SaaS • Somali &amp; English • PWA</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const btn = document.getElementById('langToggle');
+    let lang = 'so';
+    btn.addEventListener('click', () => {
+      lang = lang === 'so' ? 'en' : 'so';
+      document.documentElement.lang = lang;
+      btn.textContent = lang === 'so' ? 'EN' : 'SO';
+      document.querySelectorAll('[data-so][data-en]').forEach((el) => {
+        el.textContent = el.getAttribute(lang === 'so' ? 'data-so' : 'data-en');
+      });
+    });
+  </script>
+</body>
+</html>
