@@ -45,7 +45,7 @@ describe('Database Multi-Tenant RLS & Ledger Immutability Audit', () => {
     for (const match of tableMatches) {
       const tableName = match[1];
       const expectedStmt = `ALTER TABLE public.${tableName} ENABLE ROW LEVEL SECURITY;`;
-      expect(rlsSql).toContain(expectedStmt);
+      expect(allSql).toContain(expectedStmt);
     }
   });
 

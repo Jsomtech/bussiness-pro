@@ -20,6 +20,16 @@ export async function upsertProductAction(input: {
   supplierId?: string;
   purchasePrice: number;
   sellingPrice: number;
+  recommendedSellingPrice?: number;
+  minimumSellingPrice?: number;
+  lastSellingPrice?: number;
+  dozensPerCarton?: number;
+  piecesPerDozen?: number;
+  pricingMethod?: 'fixed_profit' | 'markup_percent' | 'margin_percent' | 'manual';
+  desiredProfitValue?: number;
+  latestCostPerCarton?: number;
+  latestCostPerDozen?: number;
+  latestCostPerPiece?: number;
   minimumStockLevel: number;
   initialQuantity?: number;
   branchId?: string;
@@ -61,6 +71,18 @@ export async function upsertProductAction(input: {
       currency_code: ctx.currency,
       purchase_price: parsed.data.purchasePrice,
       selling_price: parsed.data.sellingPrice,
+      standard_selling_price: parsed.data.sellingPrice,
+      recommended_selling_price: input.recommendedSellingPrice ?? parsed.data.sellingPrice,
+      minimum_selling_price: input.minimumSellingPrice ?? 0,
+      last_selling_price: input.lastSellingPrice ?? input.minimumSellingPrice ?? 0,
+      dozens_per_carton: Math.max(0.0001, input.dozensPerCarton ?? 1),
+      pieces_per_dozen: Math.max(0.0001, input.piecesPerDozen ?? 12),
+      pricing_method: input.pricingMethod ?? 'fixed_profit',
+      desired_profit_value: Math.max(0, input.desiredProfitValue ?? 0),
+      latest_landed_cost_per_carton: input.latestCostPerCarton ?? parsed.data.purchasePrice,
+      latest_landed_cost_per_dozen: input.latestCostPerDozen ?? parsed.data.purchasePrice,
+      latest_landed_cost_per_piece:
+        input.latestCostPerPiece ?? Number((parsed.data.purchasePrice / Math.max(1, input.piecesPerDozen ?? 12)).toFixed(4)),
       minimum_stock_level: parsed.data.minimumStockLevel,
       status: parsed.data.status,
     };

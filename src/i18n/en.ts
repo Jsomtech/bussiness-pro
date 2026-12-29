@@ -61,6 +61,7 @@ export const en = {
     pos: 'Point of Sale (POS)',
     sales: 'Sales & Invoices',
     products: 'Products & Inventory',
+    costing: 'Costing & Pricing',
     customers: 'Customers',
     suppliers: 'Suppliers',
     purchases: 'Purchases',
@@ -158,6 +159,21 @@ export const en = {
     forbidden: 'You do not have permission to perform this action.',
     insufficientStock: 'Insufficient stock available in this branch.',
     customerRequiredForCredit: 'Please select a registered customer for credit or partial-payment sales.',
+  },
+  costing: {
+    calculatorTitle: 'Product Cost & Profit Calculator',
+    calculatorSubtitle:
+      'Calculate true landed cost including purchase price, loading, transport, shipping & customs, then configure smart pricing and minimum price locks.',
+    purchaseLandedCost: 'Record Landed-Cost Purchase',
+    smartPricing: 'Smart Pricing & Price Controls',
+    bulkImport: 'Bulk Product Import (Excel, CSV, Word)',
+    bulkExport: 'Bulk Product Export',
+    costHistory: 'Product Cost History',
+    costBreakdown: 'Landed Cost Breakdown',
+    fixedProfit: 'Fixed Profit ($ per unit)',
+    markupPercent: 'Markup Percentage (Cost × (1 + %))',
+    marginPercent: 'Profit Margin Percentage (Cost / (1 - %))',
+    manualPrice: 'Manual Selling Price',
   },
 };
 

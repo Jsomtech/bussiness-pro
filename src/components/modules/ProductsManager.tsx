@@ -1,15 +1,31 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { Plus, Edit3, Archive, Tags, Search } from 'lucide-react';
+import { useState, useMemo, useTransition } from 'react';
+import Link from 'next/link';
+import {
+  Plus,
+  Edit3,
+  Archive,
+  Tags,
+  Search,
+  Calculator,
+  Upload,
+  Download,
+  History,
+} from 'lucide-react';
 import {
   upsertProductAction,
   archiveProductAction,
   createCategoryAction,
   createUnitAction,
 } from '@/actions/catalog';
+import {
+  calculateLandedCost,
+  calculateSmartPricing,
+  type PricingMethod,
+} from '@/lib/finance/costing';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
@@ -22,6 +38,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatCurrency, formatNumber } from '@/lib/utils/format';
+import { cn } from '@/lib/utils/cn';
 import type { SupportedLocale } from '@/i18n';
 
 export interface ProductListItem {
@@ -38,6 +55,10 @@ export interface ProductListItem {
   supplier_name: string | null;
   purchase_price: number;
   selling_price: number;
+  minimum_selling_price?: number;
+  last_selling_price?: number;
+  dozens_per_carton?: number;
+  pieces_per_dozen?: number;
   minimum_stock_level: number;
   quantity_on_hand: number;
   status: 'active' | 'archived' | 'draft';
@@ -81,8 +102,46 @@ export function ProductsManager({
   const [supplierId, setSupplierId] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('0');
   const [sellingPrice, setSellingPrice] = useState('0');
+  const [minimumSellingPrice, setMinimumSellingPrice] = useState('0');
   const [minimumStock, setMinimumStock] = useState('5');
   const [initialQuantity, setInitialQuantity] = useState('0');
+
+  // Inline Interactive Cost & Profit Calculator inside Add/Edit Product Modal (Section 6)
+  const [useCalc, setUseCalc] = useState(false);
+  const [calcCartons, setCalcCartons] = useState('1');
+  const [calcCartonPrice, setCalcCartonPrice] = useState('200');
+  const [calcLoadingFee, setCalcLoadingFee] = useState('10');
+  const [calcTransport, setCalcTransport] = useState('0');
+  const [calcDozensPerCarton, setCalcDozensPerCarton] = useState('20');
+  const [calcPiecesPerDozen, setCalcPiecesPerDozen] = useState('12');
+  const [calcMethod, setCalcMethod] = useState<PricingMethod>('fixed_profit');
+  const [calcDesiredProfit, setCalcDesiredProfit] = useState('3');
+
+  const inlineLanded = useMemo(
+    () =>
+      calculateLandedCost({
+        cartonsPurchased: Number(calcCartons) || 1,
+        purchasePricePerCarton: Number(calcCartonPrice) || 0,
+        loadingFeePerCarton: Number(calcLoadingFee) || 0,
+        transportationCost: Number(calcTransport) || 0,
+        dozensPerCarton: Number(calcDozensPerCarton) || 1,
+        piecesPerDozen: Number(calcPiecesPerDozen) || 12,
+      }),
+    [calcCartons, calcCartonPrice, calcLoadingFee, calcTransport, calcDozensPerCarton, calcPiecesPerDozen]
+  );
+
+  const inlinePricing = useMemo(
+    () =>
+      calculateSmartPricing({
+        unitCost: inlineLanded.costPerDozen,
+        pricingMethod: calcMethod,
+        desiredProfitValue: Number(calcDesiredProfit) || 0,
+        manualSellingPrice: Number(sellingPrice) || 0,
+        dozensPerCarton: inlineLanded.dozensPerCarton,
+        totalSellingUnits: inlineLanded.totalDozens,
+      }),
+    [inlineLanded, calcMethod, calcDesiredProfit, sellingPrice]
+  );
 
   // Category/Unit quick form
   const [newCatName, setNewCatName] = useState('');
@@ -100,8 +159,10 @@ export function ProductsManager({
     setSupplierId('');
     setPurchasePrice('0');
     setSellingPrice('0');
+    setMinimumSellingPrice('0');
     setMinimumStock('5');
     setInitialQuantity('0');
+    setUseCalc(false);
     setError(null);
     setModalOpen(true);
   };
@@ -117,8 +178,12 @@ export function ProductsManager({
     setSupplierId(p.supplier_id || '');
     setPurchasePrice(String(p.purchase_price));
     setSellingPrice(String(p.selling_price));
+    setMinimumSellingPrice(String(p.minimum_selling_price || 0));
     setMinimumStock(String(p.minimum_stock_level));
+    setCalcDozensPerCarton(String(p.dozens_per_carton || 1));
+    setCalcPiecesPerDozen(String(p.pieces_per_dozen || 12));
     setInitialQuantity('0');
+    setUseCalc(false);
     setError(null);
     setModalOpen(true);
   };
@@ -145,7 +210,7 @@ export function ProductsManager({
   return (
     <div className="space-y-5">
       {/* Action Bar */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative w-full max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -184,10 +249,31 @@ export function ProductsManager({
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/app/costing"
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+          >
+            <Calculator className="h-4 w-4 text-brand-blue" />
+            {isSo ? 'Xisaabiyaha Qiimaha' : 'Cost Calculator'}
+          </Link>
+          <Link
+            href="/app/products/import"
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+          >
+            <Upload className="h-4 w-4" />
+            {isSo ? 'Soo Geli (Import)' : 'Bulk Import'}
+          </Link>
+          <Link
+            href="/app/products/export"
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+          >
+            <Download className="h-4 w-4" />
+            {isSo ? 'Dhoofi (Export)' : 'Bulk Export'}
+          </Link>
           <Button variant="outline" size="sm" onClick={() => setCatModalOpen(true)}>
             <Tags className="h-4 w-4" />
-            {isSo ? 'Qaybaha & Halbeegyada' : 'Categories & Units'}
+            {isSo ? 'Qaybaha' : 'Categories'}
           </Button>
           <Button variant="primary" size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" />
@@ -219,8 +305,8 @@ export function ProductsManager({
                 <TableHead>{isSo ? 'Alaabta' : 'Product'}</TableHead>
                 <TableHead>SKU / Barcode</TableHead>
                 <TableHead>{isSo ? 'Qaybta' : 'Category'}</TableHead>
-                <TableHead>{isSo ? 'Qiimaha Iibsiga' : 'Cost'}</TableHead>
-                <TableHead>{isSo ? 'Qiimaha Iibinta' : 'Price'}</TableHead>
+                <TableHead>{isSo ? 'Qiimaha Dhabta ah' : 'Unit Cost'}</TableHead>
+                <TableHead>{isSo ? 'Qiimaha Iibinta' : 'Selling / Min'}</TableHead>
                 <TableHead>{isSo ? 'Kaydka Hadda' : 'On Hand'}</TableHead>
                 <TableHead>{isSo ? 'Xaaladda' : 'Status'}</TableHead>
                 <TableHead className="text-right">{isSo ? 'Ficilada' : 'Actions'}</TableHead>
@@ -231,13 +317,14 @@ export function ProductsManager({
                 <TableRow>
                   <TableCell colSpan={8} className="py-10 text-center text-xs text-slate-400">
                     {isSo
-                      ? 'Wax alaab ah lama helin. Guji "Ku Dar Alaab" si aad u bilowdo.'
-                      : 'No products match this filter. Click "Add Product" to create one.'}
+                      ? 'Wax alaab ah lama helin. Guji "Ku Dar Alaab" ama "Soo Geli (Import)".'
+                      : 'No products match this filter. Click "Add Product" or "Bulk Import".'}
                   </TableCell>
                 </TableRow>
               ) : (
                 filtered.map((p) => {
                   const isLow = p.quantity_on_hand <= p.minimum_stock_level;
+                  const minFloor = Math.max(p.minimum_selling_price || 0, p.last_selling_price || 0);
                   return (
                     <TableRow key={p.id}>
                       <TableCell>
@@ -254,8 +341,15 @@ export function ProductsManager({
                       <TableCell className="tabular-nums text-xs">
                         {formatCurrency(p.purchase_price, currency, locale)}
                       </TableCell>
-                      <TableCell className="font-semibold tabular-nums text-brand-navy">
-                        {formatCurrency(p.selling_price, currency, locale)}
+                      <TableCell>
+                        <div className="font-semibold tabular-nums text-brand-navy">
+                          {formatCurrency(p.selling_price, currency, locale)}
+                        </div>
+                        {minFloor > 0 && (
+                          <div className="text-[11px] font-medium text-amber-700">
+                            Min: {formatCurrency(minFloor, currency, locale)}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge variant={p.quantity_on_hand <= 0 ? 'danger' : isLow ? 'warning' : 'success'}>
@@ -269,6 +363,13 @@ export function ProductsManager({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="inline-flex items-center gap-1">
+                          <Link
+                            href={`/app/products/${p.id}/cost-history`}
+                            className="rounded p-1.5 text-slate-600 hover:bg-slate-100 hover:text-brand-blue"
+                            title={isSo ? 'Taariikhda Qiimaha' : 'Cost History'}
+                          >
+                            <History className="h-4 w-4" />
+                          </Link>
                           <button
                             type="button"
                             onClick={() => openEdit(p)}
@@ -303,7 +404,7 @@ export function ProductsManager({
         </CardContent>
       </Card>
 
-      {/* Add / Edit Product Modal */}
+      {/* Add / Edit Product Modal WITH Integrated Interactive Cost & Profit Calculator */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -316,7 +417,7 @@ export function ProductsManager({
               ? 'Ku Dar Alaab Cusub'
               : 'Add New Product'
         }
-        maxWidth="max-w-2xl"
+        maxWidth="max-w-3xl"
       >
         <div className="space-y-4">
           {error && (
@@ -371,13 +472,136 @@ export function ProductsManager({
             </Select>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {/* Toggle Interactive Product Cost & Profit Calculator */}
+          <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-brand-navy">
+                <Calculator className="h-4 w-4 text-brand-blue" />
+                <span>
+                  {isSo
+                    ? 'Xisaabiyaha Qiimaha iyo Faa\'iidada Alaabta'
+                    : 'Product Cost & Profit Calculator'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUseCalc((prev) => !prev)}
+                className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-brand-blue border border-blue-200 hover:bg-blue-50"
+              >
+                {useCalc
+                  ? isSo
+                    ? 'Qari Xisaabiyaha'
+                    : 'Hide Calculator'
+                  : isSo
+                    ? 'Fur Xisaabiyaha Kartoonka'
+                    : 'Calculate from Carton Cost'}
+              </button>
+            </div>
+
+            {useCalc && (
+              <div className="space-y-3 pt-1">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <Input
+                    type="number"
+                    value={calcCartons}
+                    onChange={(e) => setCalcCartons(e.target.value)}
+                    label="Cartons"
+                  />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={calcCartonPrice}
+                    onChange={(e) => setCalcCartonPrice(e.target.value)}
+                    label="Price/Carton"
+                  />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={calcLoadingFee}
+                    onChange={(e) => setCalcLoadingFee(e.target.value)}
+                    label="Loading/Carton"
+                  />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={calcTransport}
+                    onChange={(e) => setCalcTransport(e.target.value)}
+                    label="Transport/Extra"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <Input
+                    type="number"
+                    value={calcDozensPerCarton}
+                    onChange={(e) => setCalcDozensPerCarton(e.target.value)}
+                    label="Dozens/Carton"
+                  />
+                  <Input
+                    type="number"
+                    value={calcPiecesPerDozen}
+                    onChange={(e) => setCalcPiecesPerDozen(e.target.value)}
+                    label="Pieces/Dozen"
+                  />
+                  <Select
+                    value={calcMethod}
+                    onChange={(e) => setCalcMethod(e.target.value as PricingMethod)}
+                    label="Profit Method"
+                  >
+                    <option value="fixed_profit">Fixed Profit ($)</option>
+                    <option value="markup_percent">Markup (%)</option>
+                    <option value="margin_percent">Margin (%)</option>
+                  </Select>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={calcDesiredProfit}
+                    onChange={(e) => setCalcDesiredProfit(e.target.value)}
+                    label="Desired Profit"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-navy px-3.5 py-2.5 text-xs text-white">
+                  <div className="flex flex-wrap gap-4">
+                    <span>
+                      Carton: <strong>${inlineLanded.costPerCarton.toFixed(2)}</strong>
+                    </span>
+                    <span>
+                      Dozen: <strong className="text-brand-green">${inlineLanded.costPerDozen.toFixed(2)}</strong>
+                    </span>
+                    <span>
+                      Piece: <strong>${inlineLanded.costPerPiece.toFixed(3)}</strong>
+                    </span>
+                    <span>
+                      Sell: <strong className="text-brand-green">${inlinePricing.sellingPrice.toFixed(2)}</strong>
+                    </span>
+                    <span>
+                      Min: <strong>${inlinePricing.minimumSellingPrice.toFixed(2)}</strong>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPurchasePrice(String(inlineLanded.costPerDozen));
+                      setSellingPrice(String(inlinePricing.sellingPrice));
+                      setMinimumSellingPrice(String(inlinePricing.minimumSellingPrice));
+                      if (!editing) setInitialQuantity(String(inlineLanded.totalDozens));
+                    }}
+                    className="rounded bg-brand-green px-2.5 py-1 text-[11px] font-extrabold text-brand-navy"
+                  >
+                    {isSo ? 'Buuxi Qiimaha ↓' : 'Apply Values ↓'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <Input
               type="number"
               step="0.01"
               value={purchasePrice}
               onChange={(e) => setPurchasePrice(e.target.value)}
-              label={`${isSo ? 'Qiimaha Iibsiga' : 'Purchase Cost'} (${currency})`}
+              label={`${isSo ? 'Qiimaha Dhabta (Cost)' : 'Unit Cost'} (${currency})`}
             />
             <Input
               type="number"
@@ -388,9 +612,16 @@ export function ProductsManager({
             />
             <Input
               type="number"
+              step="0.01"
+              value={minimumSellingPrice}
+              onChange={(e) => setMinimumSellingPrice(e.target.value)}
+              label={`${isSo ? 'Qiimaha Ugu Yar (Min)' : 'Min Selling Price'} (${currency})`}
+            />
+            <Input
+              type="number"
               value={minimumStock}
               onChange={(e) => setMinimumStock(e.target.value)}
-              label={isSo ? 'Digniinta Kaydka Ugu Yar' : 'Min Stock Alert Level'}
+              label={isSo ? 'Digniinta Kaydka' : 'Reorder Alert Qty'}
             />
           </div>
 
@@ -443,6 +674,20 @@ export function ProductsManager({
                     supplierId,
                     purchasePrice: Number(purchasePrice),
                     sellingPrice: Number(sellingPrice),
+                    minimumSellingPrice: Number(minimumSellingPrice),
+                    lastSellingPrice: Number(minimumSellingPrice),
+                    recommendedSellingPrice: useCalc
+                      ? inlinePricing.recommendedSellingPrice
+                      : Number(sellingPrice),
+                    dozensPerCarton: Number(calcDozensPerCarton) || 1,
+                    piecesPerDozen: Number(calcPiecesPerDozen) || 12,
+                    pricingMethod: calcMethod,
+                    desiredProfitValue: Number(calcDesiredProfit) || 0,
+                    latestCostPerCarton: useCalc ? inlineLanded.costPerCarton : Number(purchasePrice),
+                    latestCostPerDozen: useCalc ? inlineLanded.costPerDozen : Number(purchasePrice),
+                    latestCostPerPiece: useCalc
+                      ? inlineLanded.costPerPiece
+                      : Number((Number(purchasePrice) / 12).toFixed(4)),
                     minimumStockLevel: Number(minimumStock),
                     initialQuantity: editing ? 0 : Number(initialQuantity),
                     branchId: activeBranchId,

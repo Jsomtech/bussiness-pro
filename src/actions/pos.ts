@@ -8,6 +8,7 @@ import {
   SaleReturnSchema,
   CustomerSchema,
 } from '@/lib/validations/schemas';
+import { evaluateSellingPriceControl } from '@/lib/finance/costing';
 
 export async function completePosSaleAction(payload: {
   branchId: string;
@@ -63,6 +64,52 @@ export async function completePosSaleAction(payload: {
     }
 
     const supabase = createSupabaseServerClient();
+
+    // Server-side Minimum / Last Selling Price Control Enforcement (Section 5)
+    const productIds = parsed.data.items.map((i) => i.product_id);
+    const { data: prodPricingRows } = await supabase
+      .from('products')
+      .select('id, name, selling_price, standard_selling_price, minimum_selling_price, last_selling_price')
+      .eq('tenant_id', ctx.tenantId)
+      .in('id', productIds);
+
+    const canOverrideMinPrice = ctx.permissions.has('sales.override_min_price');
+    const overriddenItems: { productId: string; name: string; price: number; floor: number }[] = [];
+
+    for (const item of parsed.data.items) {
+      const pRow = (prodPricingRows || []).find((p: { id: string }) => p.id === item.product_id);
+      if (!pRow) continue;
+      const effectivePrice =
+        item.quantity > 0
+          ? (item.quantity * item.unit_price - (item.line_discount || 0)) / item.quantity
+          : item.unit_price;
+
+      const check = evaluateSellingPriceControl({
+        proposedUnitPrice: effectivePrice,
+        standardSellingPrice: Number(pRow.standard_selling_price || pRow.selling_price || 0),
+        minimumSellingPrice: Number(pRow.minimum_selling_price || 0),
+        lastSellingPrice: Number(pRow.last_selling_price || 0),
+        canOverrideMinimumPrice: canOverrideMinPrice,
+      });
+
+      if (check.status === 'below_minimum_blocked') {
+        return {
+          ok: false,
+          error:
+            check.warningMessageEn ||
+            `Unauthorized sale below minimum selling price for "${pRow.name}".`,
+        };
+      }
+      if (check.status === 'below_minimum_authorized') {
+        overriddenItems.push({
+          productId: pRow.id,
+          name: pRow.name,
+          price: effectivePrice,
+          floor: check.floorPrice,
+        });
+      }
+    }
+
     const { data, error } = await supabase.rpc('complete_pos_sale', {
       p_tenant_id: ctx.tenantId,
       p_branch_id: parsed.data.branchId,
@@ -78,6 +125,19 @@ export async function completePosSaleAction(payload: {
 
     if (error) {
       return { ok: false, error: error.message };
+    }
+
+    if (overriddenItems.length > 0 && data?.sale_id) {
+      await supabase.from('audit_logs').insert({
+        tenant_id: ctx.tenantId,
+        branch_id: parsed.data.branchId,
+        actor_user_id: ctx.userId,
+        actor_role: ctx.roleCode,
+        action: 'sale.min_price_override_authorized',
+        entity_type: 'sales',
+        entity_id: data.sale_id,
+        metadata: { overriddenItems },
+      });
     }
 
     revalidatePath('/app/pos');

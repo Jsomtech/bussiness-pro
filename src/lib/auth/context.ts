@@ -58,6 +58,7 @@ export interface VerifiedWorkspaceContext {
     enabled_payment_methods: string[];
     supported_currencies: string[];
     allow_negative_stock: boolean;
+    inventory_valuation_method: 'weighted_average' | 'fifo';
   };
   subscription: {
     status: string;
@@ -237,6 +238,7 @@ export async function getVerifiedWorkspaceContext(): Promise<VerifiedWorkspaceCo
       'sales.create',
       'sales.discount',
       'sales.refund',
+      'sales.override_min_price',
       'inventory.view',
       'inventory.manage',
       'inventory.adjust',
@@ -333,6 +335,10 @@ export async function getVerifiedWorkspaceContext(): Promise<VerifiedWorkspaceCo
       ],
       supported_currencies: settingsRes.data?.supported_currencies || ['USD', 'SOS'],
       allow_negative_stock: Boolean(settingsRes.data?.allow_negative_stock),
+      inventory_valuation_method:
+        settingsRes.data?.inventory_valuation_method === 'fifo'
+          ? 'fifo'
+          : 'weighted_average',
     },
     subscription: subscriptionSummary,
   };

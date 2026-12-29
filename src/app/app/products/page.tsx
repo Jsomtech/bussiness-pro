@@ -25,7 +25,9 @@ export default async function ProductsPage() {
           category_id, categories(name),
           unit_id, units(abbreviation),
           supplier_id, suppliers(name),
-          purchase_price, selling_price, minimum_stock_level, status
+          purchase_price, selling_price, minimum_selling_price, last_selling_price,
+          dozens_per_carton, pieces_per_dozen, pricing_method, desired_profit_value,
+          minimum_stock_level, status
         `
         )
         .eq('tenant_id', ctx.tenantId)
@@ -85,6 +87,10 @@ export default async function ProductsPage() {
         supplier_name: sup?.name || null,
         purchase_price: Number(p.purchase_price || 0),
         selling_price: Number(p.selling_price || 0),
+        minimum_selling_price: Number(p.minimum_selling_price || 0),
+        last_selling_price: Number(p.last_selling_price || 0),
+        dozens_per_carton: Number(p.dozens_per_carton || 1),
+        pieces_per_dozen: Number(p.pieces_per_dozen || 12),
         minimum_stock_level: Number(p.minimum_stock_level || 0),
         quantity_on_hand: qtyByProduct.get(p.id) || 0,
         status: p.status,

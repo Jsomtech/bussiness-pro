@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { SANDBOX_COOKIE_NAME } from './config';
 import { roundMoney, roundQuantity, calculateWeightedAverageCost } from '@/lib/finance/calculations';
+import { calculateLandedCost, round2 } from '@/lib/finance/costing';
 
 type Row = Record<string, unknown>;
 
@@ -39,6 +40,7 @@ const ALL_PERMISSION_CODES = [
   ['sales.create', 'sales', 'Create POS sales and issue invoices/receipts', 'Samee iib cusub iyo rasiid'],
   ['sales.discount', 'sales', 'Apply line or invoice discounts', 'Samee qiimo dhimis'],
   ['sales.refund', 'sales', 'Process customer returns and refunds', 'Maamul alaab celinta iyo lacag celinta'],
+  ['sales.override_min_price', 'sales', 'Authorize sales below minimum selling price', 'Ansixi iibka ka hooseeya qiimaha ugu yar'],
   ['inventory.view', 'inventory', 'View product catalog and stock balances', 'Eeg alaabta iyo kaydka'],
   ['inventory.manage', 'inventory', 'Create, update, and archive products, categories, and units', 'Abuur oo wax ka beddel alaabta'],
   ['inventory.adjust', 'inventory', 'Record stock adjustments and physical stock counts', 'Samee sixitaan kayd iyo tirin'],
@@ -68,7 +70,7 @@ const ROLE_DEFS: Record<string, { name_en: string; name_so: string; perms: strin
     name_en: 'Business Manager',
     name_so: 'Maamulaha Ganacsiga',
     perms: [
-      'sales.create', 'sales.discount', 'sales.refund',
+      'sales.create', 'sales.discount', 'sales.refund', 'sales.override_min_price',
       'inventory.view', 'inventory.manage', 'inventory.adjust', 'inventory.transfer',
       'customers.manage', 'suppliers.manage', 'purchases.manage',
       'expenses.create', 'expenses.approve', 'payments.reconcile',
@@ -79,7 +81,7 @@ const ROLE_DEFS: Record<string, { name_en: string; name_so: string; perms: strin
     name_en: 'Branch Manager',
     name_so: 'Maamulaha Laanta',
     perms: [
-      'sales.create', 'sales.discount', 'sales.refund',
+      'sales.create', 'sales.discount', 'sales.refund', 'sales.override_min_price',
       'inventory.view', 'inventory.manage', 'inventory.adjust', 'inventory.transfer',
       'customers.manage', 'purchases.manage', 'expenses.create', 'reports.view_operational',
     ],
@@ -294,6 +296,8 @@ function createInitialSeedDb(): SandboxDb {
       audit_logs: [],
       support_tickets: [],
       support_ticket_messages: [],
+      product_cost_batches: [],
+      product_import_jobs: [],
     },
   };
 }
@@ -343,6 +347,7 @@ const MANY_TO_ONE_FK: Record<string, Record<string, string>> = {
   expenses: { expense_categories: 'category_id', branches: 'branch_id' },
   employee_profiles: { branches: 'branch_id' },
   support_tickets: { tenants: 'tenant_id' },
+  product_cost_batches: { products: 'product_id', suppliers: 'supplier_id', branches: 'branch_id' },
 };
 
 const ONE_TO_MANY_CHILD_FK: Record<string, Record<string, string>> = {
@@ -1571,6 +1576,244 @@ function executeSandboxRpc(
     saveDb(db);
     return {
       data: { return_id: returnId, return_number: returnNum, total_return_amount: totalReturn, cash_refund: cashRefund },
+      error: null,
+    };
+  }
+
+  if (fnName === 'record_landed_cost_purchase') {
+    const tenantId = String(args.p_tenant_id);
+    const branchId = String(args.p_branch_id);
+    const supplierId = args.p_supplier_id ? String(args.p_supplier_id) : null;
+    const purchaseDate = String(args.p_purchase_date || ts.slice(0, 10));
+    const currency = String(args.p_currency || 'USD').toUpperCase();
+    const allocationMethod = String(args.p_allocation_method || 'per_carton');
+    const idemKey = String(args.p_idempotency_key || uuid());
+    const items = (args.p_items as Array<Record<string, unknown>>) || [];
+
+    const batches = ensureTable(db, 'product_cost_batches');
+    const existing = batches.find((b) => b.tenant_id === tenantId && b.idempotency_key === idemKey);
+    if (existing) {
+      return {
+        data: { batch_reference: existing.batch_reference, total_landed_cost: existing.total_landed_cost, idempotent_replay: true },
+        error: null,
+      };
+    }
+
+    const batchRef = String(args.p_reference_number || '').trim() || `LCP-${Date.now().toString().slice(-6)}`;
+    let poId: string | null = null;
+    if (supplierId) {
+      poId = uuid();
+      ensureTable(db, 'purchase_orders').push({
+        id: poId,
+        tenant_id: tenantId,
+        branch_id: branchId,
+        supplier_id: supplierId,
+        po_number: batchRef,
+        supplier_invoice_number: args.p_reference_number || null,
+        status: 'received',
+        currency_code: currency,
+        subtotal: 0,
+        total_amount: 0,
+        amount_paid: 0,
+        balance_due: 0,
+        notes: args.p_notes || null,
+        created_by: userId,
+        created_at: ts,
+        updated_at: ts,
+      });
+    }
+
+    let grandTotal = 0;
+    const products = ensureTable(db, 'products');
+    const balances = ensureTable(db, 'inventory_balances');
+
+    items.forEach((it, idx) => {
+      const prod = products.find((p) => p.id === it.product_id && p.tenant_id === tenantId);
+      if (!prod) return;
+
+      const landed = calculateLandedCost({
+        cartonsPurchased: Number(it.cartons_purchased || 1),
+        purchasePricePerCarton: Number(it.purchase_price_per_carton || 0),
+        loadingFeePerCarton: Number(it.loading_fee_per_carton || 0),
+        transportationCost: Number(it.transportation_cost || 0),
+        shippingCost: Number(it.shipping_cost || 0),
+        customsCost: Number(it.customs_cost || 0),
+        warehouseHandlingCost: Number(it.warehouse_handling_cost || 0),
+        otherAdditionalCost: Number(it.other_additional_cost || 0),
+        dozensPerCarton: Number(it.dozens_per_carton || prod.dozens_per_carton || 1),
+        piecesPerDozen: Number(it.pieces_per_dozen || prod.pieces_per_dozen || 12),
+      });
+
+      const batchId = uuid();
+      batches.push({
+        id: batchId,
+        tenant_id: tenantId,
+        branch_id: branchId,
+        product_id: prod.id,
+        supplier_id: supplierId,
+        purchase_order_id: poId,
+        batch_reference: batchRef,
+        purchase_date: purchaseDate,
+        currency_code: currency,
+        purchase_package_unit: String(it.purchase_package_unit || prod.purchase_package_unit || 'carton'),
+        selling_package_unit: String(it.selling_package_unit || prod.selling_package_unit || 'dozen'),
+        cartons_purchased: landed.cartonsPurchased,
+        dozens_per_carton: landed.dozensPerCarton,
+        pieces_per_dozen: landed.piecesPerDozen,
+        total_selling_units: landed.totalDozens,
+        remaining_selling_units: landed.totalDozens,
+        purchase_price_per_carton: Number(it.purchase_price_per_carton || 0),
+        loading_fee_per_carton: Number(it.loading_fee_per_carton || 0),
+        transportation_cost: Number(it.transportation_cost || 0),
+        shipping_cost: Number(it.shipping_cost || 0),
+        customs_cost: Number(it.customs_cost || 0),
+        warehouse_handling_cost: Number(it.warehouse_handling_cost || 0),
+        other_additional_cost: Number(it.other_additional_cost || 0),
+        allocation_method: allocationMethod,
+        total_purchase_cost: landed.totalPurchaseCost,
+        total_additional_cost: landed.totalAdditionalCosts,
+        total_landed_cost: landed.totalLandedCost,
+        cost_per_carton: landed.costPerCarton,
+        cost_per_dozen: landed.costPerDozen,
+        cost_per_piece: landed.costPerPiece,
+        selling_price_snapshot: Number(it.selling_price || prod.selling_price || 0),
+        minimum_selling_price_snapshot: Number(it.minimum_selling_price || prod.minimum_selling_price || 0),
+        notes: args.p_notes || null,
+        idempotency_key: idx === 0 ? idemKey : `${idemKey}-${idx}`,
+        created_by: userId,
+        created_at: ts,
+      });
+
+      if (poId) {
+        ensureTable(db, 'purchase_order_items').push({
+          id: uuid(),
+          tenant_id: tenantId,
+          purchase_order_id: poId,
+          product_id: prod.id,
+          ordered_quantity: landed.totalDozens,
+          received_quantity: landed.totalDozens,
+          unit_cost: round2(landed.costPerDozen),
+          line_total: landed.totalLandedCost,
+          currency_code: currency,
+          created_at: ts,
+        });
+      }
+
+      let inv = balances.find((b) => b.tenant_id === tenantId && b.branch_id === branchId && b.product_id === prod.id);
+      const qtyBefore = Number(inv?.quantity_on_hand || 0);
+      const qtyAfter = roundQuantity(qtyBefore + landed.totalDozens);
+      const newAvg = calculateWeightedAverageCost({
+        existingQuantity: qtyBefore,
+        existingUnitCost: Number(inv?.average_unit_cost || 0),
+        receivedQuantity: landed.totalDozens,
+        receivedUnitCost: landed.costPerDozen,
+      });
+
+      if (!inv) {
+        balances.push({
+          id: uuid(),
+          tenant_id: tenantId,
+          branch_id: branchId,
+          product_id: prod.id,
+          quantity_on_hand: qtyAfter,
+          average_unit_cost: newAvg,
+          currency_code: currency,
+          last_movement_at: ts,
+          created_at: ts,
+          updated_at: ts,
+        });
+      } else {
+        inv.quantity_on_hand = qtyAfter;
+        inv.average_unit_cost = newAvg;
+        inv.last_movement_at = ts;
+      }
+
+      ensureTable(db, 'stock_movements').push({
+        id: uuid(),
+        tenant_id: tenantId,
+        branch_id: branchId,
+        product_id: prod.id,
+        movement_type: 'purchase_receipt',
+        quantity_delta: landed.totalDozens,
+        quantity_before: qtyBefore,
+        quantity_after: qtyAfter,
+        unit_cost: round2(landed.costPerDozen),
+        currency_code: currency,
+        reference_type: 'cost_batch',
+        reference_id: batchId,
+        reason: `Landed Cost Purchase ${batchRef}`,
+        created_by: userId,
+        created_at: ts,
+      });
+
+      prod.purchase_price = round2(landed.costPerDozen);
+      prod.dozens_per_carton = landed.dozensPerCarton;
+      prod.pieces_per_dozen = landed.piecesPerDozen;
+      prod.latest_landed_cost_per_carton = landed.costPerCarton;
+      prod.latest_landed_cost_per_dozen = landed.costPerDozen;
+      prod.latest_landed_cost_per_piece = landed.costPerPiece;
+      if (Number(it.selling_price) > 0) {
+        prod.selling_price = Number(it.selling_price);
+        prod.standard_selling_price = Number(it.selling_price);
+      }
+      if (Number(it.recommended_selling_price) > 0) {
+        prod.recommended_selling_price = Number(it.recommended_selling_price);
+      }
+      if (it.minimum_selling_price !== undefined) {
+        prod.minimum_selling_price = Number(it.minimum_selling_price);
+      }
+      if (it.last_selling_price !== undefined) {
+        prod.last_selling_price = Number(it.last_selling_price);
+      }
+
+      grandTotal = round2(grandTotal + landed.totalLandedCost);
+    });
+
+    if (poId && supplierId) {
+      const po = ensureTable(db, 'purchase_orders').find((p) => p.id === poId);
+      if (po) {
+        po.subtotal = grandTotal;
+        po.total_amount = grandTotal;
+        po.balance_due = grandTotal;
+      }
+      const sup = ensureTable(db, 'suppliers').find((s) => s.id === supplierId && s.tenant_id === tenantId);
+      if (sup) {
+        sup.total_purchased = round2(Number(sup.total_purchased || 0) + grandTotal);
+        sup.outstanding_balance = round2(Number(sup.outstanding_balance || 0) + grandTotal);
+        ensureTable(db, 'supplier_ledger_entries').push({
+          id: uuid(),
+          tenant_id: tenantId,
+          branch_id: branchId,
+          supplier_id: supplierId,
+          entry_type: 'purchase_invoice',
+          debit_amount: grandTotal,
+          credit_amount: 0,
+          balance_after: sup.outstanding_balance,
+          currency_code: currency,
+          purchase_order_id: poId,
+          notes: `Landed cost purchase ${batchRef}`,
+          created_by: userId,
+          created_at: ts,
+        });
+      }
+    }
+
+    ensureTable(db, 'audit_logs').push({
+      id: uuid(),
+      tenant_id: tenantId,
+      branch_id: branchId,
+      actor_user_id: userId,
+      is_platform_support_access: false,
+      action: 'purchase.landed_cost_recorded',
+      entity_type: 'product_cost_batches',
+      entity_id: batchRef,
+      metadata: { total_landed_cost: grandTotal },
+      created_at: ts,
+    });
+
+    saveDb(db);
+    return {
+      data: { purchase_order_id: poId, batch_reference: batchRef, total_landed_cost: grandTotal, idempotent_replay: false },
       error: null,
     };
   }

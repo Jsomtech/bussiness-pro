@@ -17,6 +17,7 @@ import {
   quickCreateCustomerInPosAction,
 } from '@/actions/pos';
 import { calculateSaleTotals, roundMoney } from '@/lib/finance/calculations';
+import { evaluateSellingPriceControl } from '@/lib/finance/costing';
 import { formatCurrency, formatNumber } from '@/lib/utils/format';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
@@ -34,6 +35,9 @@ export interface PosProduct {
   image_url: string | null;
   category_id: string | null;
   selling_price: number;
+  standard_selling_price?: number;
+  minimum_selling_price?: number;
+  last_selling_price?: number;
   purchase_price: number;
   quantity_on_hand: number;
 }
@@ -41,6 +45,7 @@ export interface PosProduct {
 interface CartItem {
   product: PosProduct;
   quantity: number;
+  unitPrice: number;
 }
 
 export function PosTerminal({
@@ -56,6 +61,7 @@ export function PosTerminal({
   products,
   categories,
   initialCustomers,
+  canOverrideMinPrice = false,
 }: {
   locale: SupportedLocale;
   t: Dictionary;
@@ -69,6 +75,7 @@ export function PosTerminal({
   products: PosProduct[];
   categories: { id: string; name: string }[];
   initialCustomers: { id: string; full_name: string; phone: string }[];
+  canOverrideMinPrice?: boolean;
 }) {
   const isSo = locale === 'so';
   const [query, setQuery] = useState('');
@@ -115,8 +122,18 @@ export function PosTerminal({
         updated[idx] = { ...updated[idx], quantity: updated[idx].quantity + 1 };
         return updated;
       }
-      return [...prev, { product, quantity: 1 }];
+      return [...prev, { product, quantity: 1, unitPrice: product.selling_price }];
     });
+  };
+
+  const updateUnitPrice = (productId: string, nextPrice: number) => {
+    setCart((prev) =>
+      prev.map((item) =>
+        item.product.id === productId
+          ? { ...item, unitPrice: Math.max(0, nextPrice) }
+          : item
+      )
+    );
   };
 
   const updateQty = (productId: string, delta: number) => {
@@ -160,12 +177,30 @@ export function PosTerminal({
     });
   }, [products, selectedCat, query]);
 
+  const cartPriceEvaluations = useMemo(() => {
+    return cart.map((item) => ({
+      productId: item.product.id,
+      productName: item.product.name,
+      ...evaluateSellingPriceControl({
+        proposedUnitPrice: item.unitPrice,
+        standardSellingPrice: item.product.standard_selling_price ?? item.product.selling_price,
+        minimumSellingPrice: item.product.minimum_selling_price ?? 0,
+        lastSellingPrice: item.product.last_selling_price ?? 0,
+        canOverrideMinimumPrice: canOverrideMinPrice,
+      }),
+    }));
+  }, [cart, canOverrideMinPrice]);
+
+  const hasBlockedMinimumPrice = cartPriceEvaluations.some(
+    (e) => e.status === 'below_minimum_blocked'
+  );
+
   const previewTotals = useMemo(() => {
     const baseTotals = calculateSaleTotals({
       lines: cart.map((c) => ({
         productId: c.product.id,
         quantity: c.quantity,
-        unitPrice: c.product.selling_price,
+        unitPrice: c.unitPrice,
         unitCost: c.product.purchase_price,
       })),
       invoiceDiscountAmount: Number(discountAmount) || 0,
@@ -185,7 +220,7 @@ export function PosTerminal({
       lines: cart.map((c) => ({
         productId: c.product.id,
         quantity: c.quantity,
-        unitPrice: c.product.selling_price,
+        unitPrice: c.unitPrice,
         unitCost: c.product.purchase_price,
       })),
       invoiceDiscountAmount: Number(discountAmount) || 0,
@@ -331,53 +366,93 @@ export function PosTerminal({
               </div>
             )}
 
-            {/* Cart Items */}
+            {/* Cart Items with Minimum / Last Selling Price Guard */}
             <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
               {cart.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">{t.pos.emptyCart}</p>
               ) : (
-                cart.map(({ product, quantity }) => (
-                  <div
-                    key={product.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-brand-navy">{product.name}</p>
-                      <p className="text-slate-500 tabular-nums">
-                        {formatCurrency(product.selling_price, currency, locale)} × {quantity}
-                      </p>
+                cart.map(({ product, quantity, unitPrice }) => {
+                  const evalItem = cartPriceEvaluations.find((e) => e.productId === product.id);
+                  return (
+                    <div
+                      key={product.id}
+                      className={cn(
+                        'space-y-1.5 rounded-lg border px-3 py-2 text-xs',
+                        evalItem?.status === 'below_minimum_blocked'
+                          ? 'border-red-300 bg-red-50/70'
+                          : evalItem?.status === 'below_standard_warning' ||
+                              evalItem?.status === 'below_minimum_authorized'
+                            ? 'border-amber-300 bg-amber-50/70'
+                            : 'border-slate-100 bg-slate-50/70'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-brand-navy">{product.name}</p>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="text-[11px] text-slate-500">
+                              {isSo ? 'Qiime:' : 'Price:'}
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={unitPrice}
+                              onChange={(e) => updateUnitPrice(product.id, Number(e.target.value))}
+                              className="h-6 w-20 rounded border border-slate-300 bg-white px-1.5 text-xs font-semibold tabular-nums text-brand-navy"
+                            />
+                            {Number(product.minimum_selling_price || 0) > 0 && (
+                              <span className="text-[10px] text-slate-400">
+                                Min: {formatCurrency(product.minimum_selling_price, currency, locale)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(product.id, -1)}
+                            className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white hover:bg-slate-100"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="w-7 text-center font-bold tabular-nums">{quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(product.id, 1)}
+                            className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white hover:bg-slate-100"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCart((prev) => prev.filter((i) => i.product.id !== product.id))
+                            }
+                            className="ml-1 rounded p-1 text-slate-400 hover:text-red-600"
+                            aria-label="Remove item"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      {evalItem && evalItem.status !== 'ok' && (
+                        <p
+                          className={cn(
+                            'text-[11px] font-semibold',
+                            evalItem.status === 'below_minimum_blocked'
+                              ? 'text-red-700'
+                              : 'text-amber-800'
+                          )}
+                        >
+                          {isSo ? evalItem.warningMessageSo : evalItem.warningMessageEn}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => updateQty(product.id, -1)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white hover:bg-slate-100"
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="w-7 text-center font-bold tabular-nums">{quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => updateQty(product.id, 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white hover:bg-slate-100"
-                        aria-label="Increase quantity"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCart((prev) => prev.filter((i) => i.product.id !== product.id))
-                        }
-                        className="ml-1 rounded p-1 text-slate-400 hover:text-red-600"
-                        aria-label="Remove item"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -543,7 +618,7 @@ export function PosTerminal({
               variant="primary"
               size="lg"
               className="w-full"
-              disabled={cart.length === 0 || isPending || !branchId}
+              disabled={cart.length === 0 || isPending || !branchId || hasBlockedMinimumPrice}
               onClick={() => {
                 setError(null);
                 startTransition(async () => {
@@ -553,7 +628,7 @@ export function PosTerminal({
                     items: cart.map((c) => ({
                       product_id: c.product.id,
                       quantity: c.quantity,
-                      unit_price: c.product.selling_price,
+                      unit_price: c.unitPrice,
                       line_discount: 0,
                     })),
                     payments:
@@ -688,7 +763,7 @@ export function PosTerminal({
                   </span>
                   <span className="font-semibold tabular-nums">
                     {formatCurrency(
-                      it.product.selling_price * it.quantity,
+                      it.unitPrice * it.quantity,
                       currency,
                       locale
                     )}

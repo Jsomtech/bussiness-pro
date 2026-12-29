@@ -63,6 +63,7 @@ export const so: Dictionary = {
     pos: 'Iibka Degdegga ah (POS)',
     sales: 'Iibka & Qaansheegyada',
     products: 'Alaabta & Kaydka',
+    costing: 'Xisaabiyaha Qiimaha',
     customers: 'Macaamiisha',
     suppliers: 'Alaab-qeybiyeyaasha',
     purchases: 'Iibsiga Alaabta',
@@ -160,5 +161,20 @@ export const so: Dictionary = {
     forbidden: 'Ma lihid awood (ogolaansho) aad ku fuliso ficilkan.',
     insufficientStock: 'Alaab ku filan kuma jirto kaydka laantan.',
     customerRequiredForCredit: 'Fadlan dooro macmiil diiwaangashan marka iibku yahay deyn ama qeyb-bixin.',
+  },
+  costing: {
+    calculatorTitle: 'Xisaabiyaha Qiimaha iyo Faa\'iidada Alaabta',
+    calculatorSubtitle:
+      'Xisaabi qiimaha dhabta ah ee alaabta (iibsi, xammaal/loading, gaadiid, shixnad & canshuur), deji qiimaha iibinta, una xir qiimaha ugu yar ee aan laga hoos mari karin.',
+    purchaseLandedCost: 'Diiwaangeli Iibsi & Kharashka Alaabta',
+    smartPricing: 'Dejinta Qiimaha & Xadka Ugu Yar',
+    bulkImport: 'Soo Gelinta Alaab Badan (Excel, CSV, Word)',
+    bulkExport: 'Dhoofinta Alaabta (Export)',
+    costHistory: 'Taariikhda Qiimaha Alaabta',
+    costBreakdown: 'Faahfaahinta Qiimaha Dhabta ah (Landed Cost)',
+    fixedProfit: 'Faa\'iido Go\'an ($ halkii xabbo/darzan)',
+    markupPercent: 'Boqolleyda Kororka (Markup: Qiime × (1 + %))',
+    marginPercent: 'Boqolleyda Faa\'iidada (Margin: Qiime / (1 - %))',
+    manualPrice: 'Qiime Iibin Gacanta ah (Manual)',
   },
 };
